@@ -1,0 +1,17 @@
+Flask
+Flask-Cors
+numpy
+matplotlib
+python-box
+ensure
+joblib
+tensorflow==2.18.1
+tensorflow-metal==1.2.0
+from_root
+boto3
+botocore
+opencv-python
+tqdm
+dvc
+tox
+mlflow
