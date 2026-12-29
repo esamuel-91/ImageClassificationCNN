@@ -21,3 +21,14 @@ stages:
 
     outs:
       - artifacts/prepare_base_model/
+
+  trainer:
+    cmd: uv run src/imageclassification/pipeline/training_pipeline.py trainer
+
+    deps:
+      - src/imageclassification/pipeline/stage_03_trainer.py
+      - src/imageclassification/components/trainer.py
+      - config
+
+    outs:
+      - artifacts/trainer/trained_model/

@@ -19,6 +19,11 @@ class TrainingPipeline:
                 'Prepare Base Model Stage',
                 'src.imageclassification.pipeline.stage_02_prepare_base_model',
                 'PrepareBaseModelTrainingPipeline'
+            ),
+            "trainer": (
+                'Trainer Stage',
+                'src.imageclassification.pipeline.stage_03_trainer',
+                'TrainerTrainingPipeline'
             )
         }
 
@@ -56,6 +61,7 @@ def main():
             "all",
             "data_ingestion",
             "prepare_base_model",
+            "trainer",
         ],
         help="Specify the stage name to be initialized.",
     )
