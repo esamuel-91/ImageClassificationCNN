@@ -14,31 +14,29 @@ from src.imageclassification.utils.common import save_model
 
 class ModelTrainer:
     IMAGE_EXTENSION = {
-        ".jpg",
-        ".jpeg",
-        ".png",
-        ".gif",
-        ".bmp",
-        ".tiff",
-        ".tif",
-        ".webp",
-        ".ico",
-        ".svg",
-        ".heic",
-        ".heif",
-        ".avif",
-        ".raw",
-        ".cr2",
-        ".nef",
-        ".arw",
-        ".dng",
-        ".jfif",
-        ".pjpeg",
-        ".pjp",
+    ".jpg",
+    ".jpeg",
+    ".png",
+    ".bmp",
+    ".gif",
     }
 
     def __init__(self, config: TrainerConfig) -> None:
         self.config = config
+
+    def _compile_model(self):
+        self.model.compile(
+            optimizer=tf.keras.optimizers.RMSprop(
+                learning_rate=self.config.TRAINER_PARAMS.learning_rate
+            ),
+            loss=tf.keras.losses.BinaryCrossentropy(),
+            metrics=[
+                tf.keras.metrics.BinaryAccuracy(name="accuracy"),
+                tf.keras.metrics.AUC(name="auc"),
+            ],
+        )
+
+    logger.info("Model successfully recompiled with a fresh optimizer.")
 
     def get_final_model(self):
         """
@@ -47,7 +45,8 @@ class ModelTrainer:
         try:
             logger.info(f"Loading the final model...")
             self.model = tf.keras.models.load_model(
-                filepath=self.config.updated_base_model_path
+                filepath=self.config.updated_base_model_path,
+                compile = False
             )
 
             return self.model
@@ -58,7 +57,7 @@ class ModelTrainer:
 
     def _quarentine_bad_images(self):
         train_path = Path(self.config.train_path)
-        quarentine = train_path / f"{train_path.name}_bad_images"
+        quarentine = train_path.parent / f"{train_path.name}_bad_images"
         quarentine.parent.mkdir(parents=True, exist_ok=True)
         bad_count = 0
 
@@ -71,7 +70,7 @@ class ModelTrainer:
                     img.verify()
                 with Image.open(path) as img:
                     img.load()
-
+                    img.convert("RGB")
             except Exception as e:
                 target = quarentine / path.relative_to(train_path)
                 target.parent.mkdir(parents=True, exist_ok=True)
@@ -85,12 +84,16 @@ class ModelTrainer:
         return bad_count
 
     def train_val_datagenerator(self):
-        datagenerator_kwargs = {"rescale": 1.0 / 255, "validation_split": 0.20}
+        datagenerator_kwargs = {
+            "preprocessing_function": tf.keras.applications.resnet50.preprocess_input,
+            "validation_split": 0.20,
+        }
 
         dataflow_kwargs = {
             "target_size": self.config.TRAINER_PARAMS.image_shape[:-1],
             "batch_size": self.config.batch_size,
             "interpolation": self.config.TRAINER_PARAMS.interpolation,
+            'class_mode': self.config.TRAINER_PARAMS.class_mode
         }
 
         valid_datagenerator = tf.keras.preprocessing.image.ImageDataGenerator(
@@ -168,7 +171,9 @@ class ModelTrainer:
                 train_set, validation_set = self.train_val_datagenerator()
                 logger.info(f"Loading the final model...")
                 self.model = self.get_final_model()
-
+                logger.info("Compiling the model...")
+                self._compile_model()
+                
                 logger.info(f"Initializing training...")
                 self.history = self.model.fit(
                     x=train_set,

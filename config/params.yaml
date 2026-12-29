@@ -1,22 +1,28 @@
-image_shape: [224,244,3]
+
+image_shape: [224, 224, 3]
 weights: imagenet
 classes: 1
 freeze_all: True
 freeze_till: null
 include_top: False
-learning_rate: 0.003
+learning_rate: 0.0001
+
 interpolation: bilinear
-class_mode: 'categorical'
+class_mode: binary
+
 is_augmentation: True
-rotation_range: 40
+rotation_range: 20
 shear_range: 0.10
 zoom_range: 0.10
-zca_whitening: True
+zca_whitening: False
 horizontal_flip: True
 width_shift_range: 0.20
-monitor: 'val_loss'
+
+monitor: val_loss
 min_delta: 0.0001
 patience: 5
 verbose: 1
 restore_best_weights: True
+
 epochs: 30
+batch_size: 64
