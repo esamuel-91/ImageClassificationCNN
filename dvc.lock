@@ -1,0 +1,30 @@
+schema: '2.0'
+stages:
+  data_ingestion:
+    cmd: uv run src/imageclassification/pipeline/training_pipeline.py 
+      data_ingestion
+    deps:
+    - path: config
+      hash: md5
+      md5: da2abed4647fb88f6476f286cb1bbaaf.dir
+      size: 992
+      nfiles: 2
+    - path: src/imageclassification/components/data_ingestion.py
+      hash: md5
+      md5: c4f4d3f78b46c70383d4b6ceedf326ef
+      size: 3656
+    - path: src/imageclassification/pipeline/stage_01_data_ingestion.py
+      hash: md5
+      md5: 2e1547e89f19607892cda4f723a43d69
+      size: 515
+    outs:
+    - path: artifacts/data_ingestion/extracted_data/
+      hash: md5
+      md5: 919d85c48c2d7a01dc12d8074a8d35a4.dir
+      size: 866215720
+      nfiles: 25004
+    - path: artifacts/data_ingestion/raw_data/
+      hash: md5
+      md5: 536236065c0a7c4d249ba4ab339fb68f.dir
+      size: 824887076
+      nfiles: 1
