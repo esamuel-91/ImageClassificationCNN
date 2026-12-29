@@ -1,1 +1,7 @@
-key: value
+image_shape: [224,244,3]
+weights: imagenet
+classes: 1
+freeze_all: True
+freeze_till: null
+include_top: False
+learning_rate: 0.003

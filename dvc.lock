@@ -6,8 +6,8 @@ stages:
     deps:
     - path: config
       hash: md5
-      md5: da2abed4647fb88f6476f286cb1bbaaf.dir
-      size: 992
+      md5: 94039e0f03b6c80b3b80c6cf088b66c1.dir
+      size: 1110
       nfiles: 2
     - path: src/imageclassification/components/data_ingestion.py
       hash: md5
@@ -28,3 +28,26 @@ stages:
       md5: 536236065c0a7c4d249ba4ab339fb68f.dir
       size: 824887076
       nfiles: 1
+  prepare_base_model:
+    cmd: uv run src/imageclassification/pipeline/training_pipeline.py 
+      prepare_base_model
+    deps:
+    - path: config
+      hash: md5
+      md5: 94039e0f03b6c80b3b80c6cf088b66c1.dir
+      size: 1110
+      nfiles: 2
+    - path: src/imageclassification/components/prepare_base_model.py
+      hash: md5
+      md5: 4ba986ff13fcf2b1b392978666fe988f
+      size: 4322
+    - path: src/imageclassification/pipeline/stage_02_prepare_base_model.py
+      hash: md5
+      md5: 68ae90a8ef1bf7006188edafbf801743
+      size: 552
+    outs:
+    - path: artifacts/prepare_base_model/
+      hash: md5
+      md5: b83ad64c134f800a78e512e8376c51da.dir
+      size: 190333256
+      nfiles: 2

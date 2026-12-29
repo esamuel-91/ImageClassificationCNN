@@ -14,6 +14,11 @@ class TrainingPipeline:
                 "Data Ingestion Stage",
                 "src.imageclassification.pipeline.stage_01_data_ingestion",
                 "DataIngestionTrainingPipeline",
+            ),
+            "prepare_base_model": (
+                'Prepare Base Model Stage',
+                'src.imageclassification.pipeline.stage_02_prepare_base_model',
+                'PrepareBaseModelTrainingPipeline'
             )
         }
 
@@ -50,6 +55,7 @@ def main():
         choices=[
             "all",
             "data_ingestion",
+            "prepare_base_model",
         ],
         help="Specify the stage name to be initialized.",
     )
