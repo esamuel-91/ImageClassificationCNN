@@ -13,3 +13,4 @@ class DataIngestionTrainingPipeline:
         )
         data_ingestion.download_file()
         data_ingestion.unzip_file()
+        data_ingestion._split_train_test_dataset()

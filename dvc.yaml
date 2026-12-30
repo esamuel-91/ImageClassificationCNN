@@ -32,3 +32,14 @@ stages:
 
     outs:
       - artifacts/trainer/trained_model/
+
+  evaluation:
+    cmd: uv run src/imageclassification/pipeline/training_pipeline.py evaluation
+
+    deps:
+      - src/imageclassification/pipeline/stage_04_evaluation.py
+      - src/imageclassification/components/evaluation.py
+      - config
+
+    outs:
+      - artifacts/evaluation/evaluation_result/

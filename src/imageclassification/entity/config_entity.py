@@ -7,6 +7,7 @@ class DataIngestionConfig:
     source_URL: str
     local_data_path: Path
     unzip_dir: Path
+    splitted_dir: Path
 
 @dataclass(frozen=True)
 class PrepareBaseModelConfig:
@@ -27,6 +28,7 @@ class TrainerConfig:
     updated_base_model_path: Path
     model_path: Path
     train_path: Path
+    val_path: Path
     epochs: int
     batch_size: int
     learning_rate: float
@@ -38,3 +40,4 @@ class EvaluationConfig:
     model_path: Path
     test_path: Path
     scores: Path
+    EVALUATION_PARAMS: dict

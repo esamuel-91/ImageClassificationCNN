@@ -14,11 +14,11 @@ from src.imageclassification.utils.common import save_model
 
 class ModelTrainer:
     IMAGE_EXTENSION = {
-    ".jpg",
-    ".jpeg",
-    ".png",
-    ".bmp",
-    ".gif",
+        ".jpg",
+        ".jpeg",
+        ".png",
+        ".bmp",
+        ".gif",
     }
 
     def __init__(self, config: TrainerConfig) -> None:
@@ -45,8 +45,7 @@ class ModelTrainer:
         try:
             logger.info(f"Loading the final model...")
             self.model = tf.keras.models.load_model(
-                filepath=self.config.updated_base_model_path,
-                compile = False
+                filepath=self.config.updated_base_model_path, compile=False
             )
 
             return self.model
@@ -56,57 +55,60 @@ class ModelTrainer:
             raise ImageClassificationException(e, sys) from e
 
     def _quarentine_bad_images(self):
-        train_path = Path(self.config.train_path)
-        quarentine = train_path.parent / f"{train_path.name}_bad_images"
-        quarentine.parent.mkdir(parents=True, exist_ok=True)
+
         bad_count = 0
 
-        for path in train_path.rglob("*"):
-            if not path.is_file() or path.suffix.lower() not in self.IMAGE_EXTENSION:
-                continue
+        for dataset_path in [self.config.train_path, self.config.val_path]:
+            dataset_path = Path(dataset_path)
 
-            try:
-                with Image.open(path) as img:
-                    img.verify()
-                with Image.open(path) as img:
-                    img.load()
-                    img.convert("RGB")
-            except Exception as e:
-                target = quarentine / path.relative_to(train_path)
-                target.parent.mkdir(parents=True, exist_ok=True)
-                shutil.move(path, target)
-                bad_count += 1
-                logger.warning(f"Bad images quarentined: {path} | error: {e}")
+            quarantine = dataset_path.parent / f"{dataset_path.name}_bad_images"
+            quarantine.mkdir(parents=True, exist_ok=True)
 
-        logger.info(
-            f"Bad images successfully quarentined with bad image count: {bad_count}"
-        )
+            for path in dataset_path.rglob("*"):
+                if not path.is_file():
+                    continue
+
+                if path.suffix.lower() not in self.IMAGE_EXTENSION:
+                    continue
+
+                try:
+                    with Image.open(path) as img:
+                        img.verify()
+
+                    with Image.open(path) as img:
+                        img.load()
+                        img.convert("RGB")
+
+                except Exception as e:
+                    target = quarantine / path.relative_to(dataset_path)
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.move(str(path), str(target))
+                    bad_count += 1
+                    logger.warning(f"Bad image quarantined: {path} | error: {e}")
+
+        logger.info(f"Bad images successfully quarantined. Total: {bad_count}")
         return bad_count
 
     def train_val_datagenerator(self):
         datagenerator_kwargs = {
-            "preprocessing_function": tf.keras.applications.resnet50.preprocess_input,
-            "validation_split": 0.20,
+            "preprocessing_function": tf.keras.applications.resnet50.preprocess_input
         }
 
         dataflow_kwargs = {
             "target_size": self.config.TRAINER_PARAMS.image_shape[:-1],
             "batch_size": self.config.batch_size,
             "interpolation": self.config.TRAINER_PARAMS.interpolation,
-            'class_mode': self.config.TRAINER_PARAMS.class_mode
+            "class_mode": self.config.TRAINER_PARAMS.class_mode,
         }
-
         valid_datagenerator = tf.keras.preprocessing.image.ImageDataGenerator(
             **datagenerator_kwargs
         )
 
         self.valid_generator = valid_datagenerator.flow_from_directory(
-            self.config.train_path,
-            subset="validation",
+            directory=str(self.config.val_path),
             shuffle=False,
             **dataflow_kwargs,
         )
-
         if self.config.TRAINER_PARAMS.is_augmentation:
             train_datagenerator = tf.keras.preprocessing.image.ImageDataGenerator(
                 rotation_range=self.config.TRAINER_PARAMS.rotation_range,
@@ -133,10 +135,25 @@ class ModelTrainer:
             train_datagenerator = valid_datagenerator
 
         self.train_generator = train_datagenerator.flow_from_directory(
-            self.config.train_path, subset="training", shuffle=True, **dataflow_kwargs
+            directory=str(self.config.train_path),
+            shuffle=True,
+            **dataflow_kwargs,
         )
 
         logger.info("Training and validation generators created.")
+
+        logger.info(f"Training samples: {self.train_generator.samples}")
+        logger.info(f"Validation samples: {self.valid_generator.samples}")
+
+        if self.train_generator.samples == 0:
+            raise ValueError("Training dataset contains no images.")
+
+        if self.valid_generator.samples == 0:
+            raise ValueError("Validation dataset contains no images.")
+
+        if self.train_generator.class_indices != self.valid_generator.class_indices:
+            raise ValueError("Training and validation class indices do not match.")
+
         return self.train_generator, self.valid_generator
 
     def _early_stopping(self):
@@ -173,7 +190,7 @@ class ModelTrainer:
                 self.model = self.get_final_model()
                 logger.info("Compiling the model...")
                 self._compile_model()
-                
+
                 logger.info(f"Initializing training...")
                 self.history = self.model.fit(
                     x=train_set,

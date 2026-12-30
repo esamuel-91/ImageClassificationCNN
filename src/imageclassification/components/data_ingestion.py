@@ -8,6 +8,7 @@ import sys
 from pathlib import Path
 
 from src.imageclassification.utils.common import get_size
+import splitfolders
 
 
 class DataIngestion:
@@ -34,7 +35,9 @@ class DataIngestion:
             logger.info(f"Checking if the file already exists or not!")
             if not filepath.exists():
                 self.config.local_data_path.mkdir(parents=True, exist_ok=True)
-                response = requests.get(url=self.config.source_URL, timeout=60)
+                response = requests.get(
+                    url=self.config.source_URL, timeout=60, stream=True
+                )
                 response.raise_for_status()
 
                 total_size = int(response.headers.get("Content-Length", 0)) or None
@@ -77,7 +80,7 @@ class DataIngestion:
             )
 
             if filepath.suffix.lower() == ".zip":
-                self.config.unzip_dir.mkdir(parents=True, exist_ok=True)
+                self.config.unzip_dir.parent.mkdir(parents=True, exist_ok=True)
 
                 with zipfile.ZipFile(file=filepath, mode="r") as zip_ref:
                     for member in tqdm(zip_ref.infolist(), desc="Extracting Files"):
@@ -89,4 +92,31 @@ class DataIngestion:
                 logger.info(f"File is not a zipfile: Skipping Extraction")
         except Exception as e:
             logger.exception("Exception occured while extracting zipfiles.")
+            raise ImageClassificationException(e, sys) from e
+
+    def _split_train_test_dataset(self):
+        """
+        Splits the data into train and test dataset.
+        """
+        try:
+            logger.info(f"Splitting the folder files...")
+            input_dir = self.config.unzip_dir / "PetImages"
+            if not input_dir.is_dir():
+                raise FileNotFoundError(f"Dataset directory not found: {input_dir}")
+            for class_name in ["Cat", "Dog"]:
+                class_path = input_dir / class_name
+
+                if not class_path.is_dir():
+                    raise FileNotFoundError(f"Class directory not found: {class_path}")
+            self.config.splitted_dir.mkdir(parents=True, exist_ok=True)
+            splitfolders.ratio(
+                input=str(input_dir),
+                output=str(self.config.splitted_dir),
+                seed=42,
+                ratio=(0.70, 0.10, 0.20),
+                group_prefix=None,
+            )
+            logger.info("Dataset successfully split.")
+        except Exception as e:
+            logger.exception("Exception occured while splitting the data.")
             raise ImageClassificationException(e, sys) from e

@@ -24,6 +24,11 @@ class TrainingPipeline:
                 'Trainer Stage',
                 'src.imageclassification.pipeline.stage_03_trainer',
                 'TrainerTrainingPipeline'
+            ),
+            'evaluation': (
+                'Evaluation Stage',
+                'src.imageclassification.pipeline.stage_04_evaluation',
+                'EvaluationTrainingPipeline'
             )
         }
 
@@ -62,6 +67,7 @@ def main():
             "data_ingestion",
             "prepare_base_model",
             "trainer",
+            "evaluation"
         ],
         help="Specify the stage name to be initialized.",
     )
